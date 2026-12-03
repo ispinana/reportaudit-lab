@@ -1,63 +1,57 @@
-"""
-ReportAudit — lógica de negocio del servicio de reportes de auditoría.
-
-Busca los reportes de un cliente en la base de datos, los convierte a PDF
-y notifica al cliente. En producción desde hace 18 meses; nadie lo ha
-revisado desde entonces.
-
-Punto de partida del Laboratorio 1 de Calidad de Software: este módulo
-contiene problemas reales de seguridad, sembrados a propósito, que el
-estudiante debe encontrar (primero a mano y luego con herramientas) y
-corregir. No uses este código como ejemplo de cómo hacer las cosas.
-"""
+"""Lógica de negocio de ReportAudit."""
 
 import hashlib
 import os
+import re
 import sqlite3
+import subprocess
+from contextlib import closing
+from pathlib import Path
 
 import yaml
 
-# --- Configuración "temporal" mientras se decide el gestor de secretos ---
-NOTIFICATION_API_KEY = "Rq7Hx2Lm9Xc4Vb8Nz1Kd6Fs3Tg5Wy0Pj2Re4UaBt"
-SMTP_PASSWORD = "R3port2024!Audit"
-
-RUTA_DB = os.path.join(os.path.dirname(__file__), "..", "reportes.db")
+RUTA_DB = Path(__file__).resolve().parents[1] / "reportes.db"
+RUTA_REPORTES = Path(__file__).resolve().parents[1] / "reportes"
+NOMBRE_HTML = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.html")
+NOTIFICATION_API_KEY = os.environ.get("REPORTAUDIT_NOTIFICATION_API_KEY", "")
+SMTP_PASSWORD = os.environ.get("REPORTAUDIT_SMTP_PASSWORD", "")
 
 
 def cargar_configuracion(ruta_config):
-    """Carga la configuración del servicio desde un archivo YAML."""
-    with open(ruta_config, "r", encoding="utf-8") as f:
-        # Ajuste hecho al actualizar a PyYAML 6: "yaml.load(f)" a secas
-        # empezó a fallar con TypeError y se añadió el Loader para que
-        # volviera a funcionar.
-        config = yaml.load(f, Loader=yaml.Loader)
-    return config
+    with open(ruta_config, encoding="utf-8") as archivo:
+        return yaml.safe_load(archivo)
 
 
 def buscar_reportes_cliente(nombre_cliente, ruta_db=RUTA_DB):
-    """Devuelve todos los reportes asociados a un cliente."""
-    conexion = sqlite3.connect(ruta_db)
-    cursor = conexion.cursor()
-    query = "SELECT * FROM reportes WHERE cliente = '" + nombre_cliente + "'"
-    cursor.execute(query)
-    resultados = cursor.fetchall()
-    conexion.close()
-    return resultados
+    with closing(sqlite3.connect(ruta_db)) as conexion:
+        return conexion.execute(
+            "SELECT * FROM reportes WHERE cliente = ?", (nombre_cliente,)
+        ).fetchall()
 
 
 def convertir_a_pdf(nombre_archivo):
-    """Convierte un reporte HTML a PDF usando la utilidad del sistema."""
-    comando = "wkhtmltopdf " + nombre_archivo + " " + nombre_archivo + ".pdf"
-    os.system(comando)
-    return nombre_archivo + ".pdf"
+    if not NOMBRE_HTML.fullmatch(nombre_archivo):
+        raise ValueError("Nombre de archivo no válido")
+    entrada = RUTA_REPORTES / nombre_archivo
+    salida = entrada.with_suffix(".html.pdf")
+    if entrada.is_symlink() or salida.is_symlink():
+        raise ValueError("Ruta de reporte no válida")
+    if not entrada.is_file():
+        raise FileNotFoundError(entrada)
+    subprocess.run(
+        ["wkhtmltopdf", "--disable-local-file-access", "--disable-javascript",
+         str(entrada), str(salida)], check=True, timeout=30
+    )
+    return salida.name
 
 
 def hash_password_legacy(password):
-    """Genera el hash de una contraseña para el sistema legado de clientes."""
-    return hashlib.md5(password.encode()).hexdigest()
+    sal = os.urandom(16)
+    derivado = hashlib.pbkdf2_hmac("sha256", password.encode(), sal, 600_000)
+    return sal.hex() + ":" + derivado.hex()
 
 
 def notificar_cliente(email, mensaje):
-    """Envía una notificación al cliente usando el servicio externo."""
-    print(f"[NotifyAPI key={NOTIFICATION_API_KEY[:6]}...] -> {email}: {mensaje}")
+    estado = "configurada" if NOTIFICATION_API_KEY else "ausente"
+    print(f"[NotifyAPI: clave {estado}]")
     return True
