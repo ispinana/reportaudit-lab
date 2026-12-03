@@ -1,0 +1,33 @@
+unknown command "attestation" for "gh"
+
+Usage:  gh <command> <subcommand> [flags]
+
+Available commands:
+  alias
+  api
+  auth
+  browse
+  cache
+  co
+  codespace
+  completion
+  config
+  extension
+  gist
+  gpg-key
+  issue
+  label
+  org
+  pr
+  project
+  release
+  repo
+  ruleset
+  run
+  search
+  secret
+  ssh-key
+  status
+  variable
+  workflow
+
