@@ -97,3 +97,19 @@ justificación.
 10.
 11.
 12.
+
+## Parte N — Medición tras la corrección
+
+Commit analizado: c2e976ce793bc171bdc8bc33546dd355f7b90f5f
+
+| Medida | ZIP docente original | Versión corregida |
+|---|---:|---:|
+| Paquetes Python en el SBOM de Syft | 9 | 8 |
+| Hallazgos de Grype sobre el SBOM | 13 | 0 |
+| Vulnerabilidades detectadas por Trivy | 13 | 0 |
+| Secretos detectados por Trivy | 0 | 0 |
+
+Grype y Trivy dejaron de señalar las 13 vulnerabilidades observadas en el original.
+Trivy tampoco detectó las dos credenciales originales que sí identificó Gitleaks
+con la regla del proyecto. Por eso el cero de Trivy, por sí solo, no acredita
+la ausencia de secretos.
