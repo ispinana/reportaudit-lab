@@ -9,6 +9,7 @@ Se ejecuta en local con:
 y queda escuchando en http://127.0.0.1:8080
 """
 
+import subprocess
 from pathlib import Path
 
 from flask import Flask, jsonify, request
@@ -55,6 +56,12 @@ def convertir():
         salida = convertir_a_pdf(archivo)
     except ValueError:
         return jsonify(error="Nombre de archivo no válido"), 400
+    except FileNotFoundError as exc:
+        if exc.filename == "wkhtmltopdf":
+            return jsonify(error="Conversor no disponible"), 503
+        return jsonify(error="Reporte no encontrado"), 404
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return jsonify(error="Error de conversión"), 502
     return jsonify(archivo_pdf=salida)
 
 
@@ -62,3 +69,4 @@ if __name__ == "__main__":
     # debug=False: el depurador interactivo de Werkzeug NUNCA debe
     # activarse en un servicio accesible por otras personas.
     app.run(host="127.0.0.1", port=config["servicio"]["puerto"], debug=False)
+
