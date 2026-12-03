@@ -1,0 +1,5 @@
+OK / y /reportes: o'brien_ltd, un reporte, 700.
+OK /convertir: nombre inválido 400, archivo ausente 404, llamada al conversor verificada con doble de prueba.
+OK YAML: configuración válida y rechazo de etiqueta desconocida.
+OK PBKDF2: dos sales distintas y ambos derivados verificables.
+Python 3.12.3
