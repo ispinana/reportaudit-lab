@@ -1,0 +1,27 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "urn:uuid:3a0fcd0c-0709-4bb9-b1b6-b02b6cf16783",
+  "author": "Auditoría local de ReportAudit",
+  "timestamp": "2026-12-03T19:07:41.807178+00:00",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "GHSA-h5c8-rqwp-cp95"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/reportaudit@docente-original",
+          "subcomponents": [
+            {
+              "@id": "pkg:pypi/jinja2@3.1.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Las rutas de servicio.py responden con jsonify. El conversor invoca un ejecutable sobre un archivo HTML existente. No hay plantillas Jinja ni llamadas a xmlattr en la aplicación inspeccionada. Reevaluar si se introduce renderizado de plantillas."
+    }
+  ]
+}
